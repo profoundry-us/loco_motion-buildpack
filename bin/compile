@@ -53,5 +53,13 @@ if [ -d $BUILD_DIR/$DEMO_PATH ]; then
   echo "       cleaning tmp dir $TMP_DIR"
   rm -rf $TMP_DIR
 
+  # Point package.json at the local gem copy so yarn uses the unreleased index.js
+  echo "       patching package.json to use local loco_motion package"
+  sed -i 's|"@profoundry-us/loco_motion": "[^"]*"|"@profoundry-us/loco_motion": "file:vendor/loco_motion-rails"|' $BUILD_DIR/package.json
+
+  # Remove yarn.lock so yarn re-resolves with the file: dependency above
+  echo "       removing yarn.lock to allow re-resolution with local package"
+  rm -f $BUILD_DIR/yarn.lock
+
   exit 0
 fi
