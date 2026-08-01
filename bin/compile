@@ -53,6 +53,19 @@ if [ -d $BUILD_DIR/$DEMO_PATH ]; then
   echo "       cleaning tmp dir $TMP_DIR"
   rm -rf $TMP_DIR
 
+  # The committed Gemfile/Gemfile.lock hold the REGISTRY arrangement (staging
+  # and production build against the published gem with plain buildpacks).
+  # This buildpack serves the environments that run the repo's own source, so
+  # swap in the path-based dev pair. heroku/ruby ignores BUNDLE_GEMFILE and
+  # hardcodes these filenames, so the swap must happen here, at build time.
+  # Guarded so the buildpack keeps working on commits from before the dev
+  # pair existed (see loco_motion issue #365).
+  if [ -f $BUILD_DIR/Gemfile.dev ]; then
+    echo "       swapping in Gemfile.dev (path-based gem) for this build"
+    cp $BUILD_DIR/Gemfile.dev      $BUILD_DIR/Gemfile
+    cp $BUILD_DIR/Gemfile.dev.lock $BUILD_DIR/Gemfile.lock
+  fi
+
   # Point package.json at the local gem copy so yarn uses the unreleased index.js
   echo "       patching package.json to use local loco_motion package"
   sed -i 's|"@profoundry-us/loco_motion": "[^"]*"|"@profoundry-us/loco_motion": "file:vendor/loco_motion-rails"|' $BUILD_DIR/package.json
